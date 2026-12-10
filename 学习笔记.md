@@ -287,3 +287,236 @@ $$
 ### 对新特征进行缩放
 
 同一个 $x$ 的不同幂次可能相差几个数量级。例如，$x = 100$ 时，$x^2 = 10^4$，$x^3 = 10^6$。使用梯度下降时，可以先构造各幂次特征，再按第 11 章的方法分别缩放。
+
+## 15. 逻辑回归（Logistic Regression）
+
+逻辑回归可用于二分类，标签 $y$ 取 $0$ 或 $1$。
+
+### Sigmoid 函数
+
+Sigmoid 函数将任意实数 $z$ 映射到区间 $(0, 1)$。
+
+$$
+g(z) = \frac{1}{1 + e^{-z}}
+$$
+
+### 模型与概率解释
+
+先对特征进行线性组合得到 $z$，再用 Sigmoid 函数得到预测概率 $\hat{p}$。
+
+$$
+\begin{aligned}
+z &= \mathbf{w} \cdot \mathbf{x} + b, \\
+\hat{p} = f(\mathbf{x})
+&= g(z) = \frac{1}{1 + e^{-(\mathbf{w} \cdot \mathbf{x} + b)}}.
+\end{aligned}
+$$
+
+$\hat{p}$ 是模型对给定输入 $\mathbf{x}$ 时标签为 $1$ 的概率估计，即 $P(y = 1 \mid \mathbf{x}; \mathbf{w}, b)$。例如，$\hat{p} = 0.8$ 表示模型估计该样本属于类别 $1$ 的概率为 $80\%$。
+
+## 16. 决策边界（Decision Boundary）
+
+### 分类阈值
+
+以 $0.5$ 为分类阈值时，$\hat{p} \ge 0.5$ 的样本预测为类别 $1$，其余预测为类别 $0$。由于 Sigmoid 函数单调递增，且 $g(0) = 0.5$，决策边界由下式确定。
+
+$$
+g(z) = 0.5 \quad \Longleftrightarrow \quad z = 0
+$$
+
+### 线性决策边界
+
+如果直接使用两个原始特征 $x_1$ 和 $x_2$，且 $w_1$、$w_2$ 至少有一个非零，则决策边界是一条直线。
+
+$$
+z = w_1x_1 + w_2x_2 + b = 0
+\quad \Longleftrightarrow \quad
+w_2x_2 = -w_1x_1 - b
+$$
+
+### 非线性决策边界
+
+沿用第 14 章的特征构造方法，将 $x_1^2$ 和 $x_2^2$ 用作模型的输入，就可以在原始特征平面上得到曲线边界。
+
+$$
+z = w_1x_1^2 + w_2x_2^2 + b = 0
+\quad \Longleftrightarrow \quad
+w_1x_1^2 + w_2x_2^2 = -b
+$$
+
+例如，当 $w_1 = w_2 = 1$、$b = -1$ 时，边界为单位圆 $x_1^2 + x_2^2 = 1$。
+
+## 17. 逻辑回归的成本函数（Cost Function for Logistic Regression）
+
+### 单样本损失与训练成本
+
+**损失函数**衡量模型对单个样本的预测误差。第 4 章线性回归的单样本损失为平方误差 $L(\hat{y}^{(i)}, y^{(i)}) = \tfrac{1}{2}(\hat{y}^{(i)} - y^{(i)})^2$。逻辑回归则使用下面的对数损失。
+
+### 对数损失（Log Loss）
+
+沿用第 15 章的记号，$\hat{p}^{(i)} = f(\mathbf{x}^{(i)})$ 表示模型预测第 $i$ 个样本属于类别 $1$ 的概率，$y^{(i)}$ 是该样本的真实标签。
+
+$$
+L(\hat{p}^{(i)}, y^{(i)}) =
+\begin{cases}
+-\ln \hat{p}^{(i)}, & y^{(i)} = 1, \\
+-\ln(1 - \hat{p}^{(i)}), & y^{(i)} = 0.
+\end{cases}
+$$
+
+模型分给真实类别的概率越高，损失越小。利用 $y^{(i)}$ 只取 $0$ 或 $1$，可以将两种情况合写为
+
+$$
+L(\hat{p}^{(i)}, y^{(i)})
+= -\left[y^{(i)}\ln \hat{p}^{(i)}
++ (1 - y^{(i)})\ln(1 - \hat{p}^{(i)})\right].
+$$
+
+### 成本函数
+
+**成本函数**是 $m$ 个训练样本的平均损失。
+
+$$
+\begin{aligned}
+J(\mathbf{w}, b)
+&= \frac{1}{m}\sum_{i=1}^{m} L(\hat{p}^{(i)}, y^{(i)}) \\
+&= -\frac{1}{m}\sum_{i=1}^{m}
+\left[y^{(i)}\ln \hat{p}^{(i)}
++ (1 - y^{(i)})\ln(1 - \hat{p}^{(i)})\right].
+\end{aligned}
+$$
+
+## 18. 逻辑回归的梯度下降
+
+梯度下降通过更新权重 $\mathbf{w}$ 和截距 $b$，最小化第 17 章的平均对数损失 $J(\mathbf{w}, b)$。
+
+### 成本函数的偏导数
+
+沿用第 15 章的记号，$\hat{p}^{(i)} = g(\mathbf{w} \cdot \mathbf{x}^{(i)} + b)$ 是模型对第 $i$ 个样本属于类别 $1$ 的概率估计，$y^{(i)}$ 是真实标签。对每个权重 $w_j$ 和截距 $b$ 求偏导，可得
+
+$$
+\begin{aligned}
+\frac{\partial J}{\partial w_j}(\mathbf{w}, b)
+&= \frac{1}{m}\sum_{i=1}^{m}
+\left(\hat{p}^{(i)} - y^{(i)}\right)x_j^{(i)}, \\
+\frac{\partial J}{\partial b}(\mathbf{w}, b)
+&= \frac{1}{m}\sum_{i=1}^{m}
+\left(\hat{p}^{(i)} - y^{(i)}\right).
+\end{aligned}
+$$
+
+### 参数更新
+
+每轮先用同一组旧参数计算所有偏导数，再以学习率 $\alpha$ 同步更新各权重和截距。
+
+$$
+\begin{aligned}
+w_j &\gets w_j - \alpha\,\frac{\partial J}{\partial w_j}(\mathbf{w}, b),
+\quad j = 1, \ldots, n, \\
+b &\gets b - \alpha\,\frac{\partial J}{\partial b}(\mathbf{w}, b).
+\end{aligned}
+$$
+
+### 与线性回归的联系
+
+两者的梯度公式形式相同。逻辑回归用 Sigmoid 输出的概率 $\hat{p}^{(i)}$ 计算误差项，线性回归则用线性模型直接输出的预测值 $\hat{y}^{(i)}$。第 9 章的向量化和第 11 章的特征缩放也适用于逻辑回归。
+
+## 19. 过拟合（Overfitting）
+
+### 过拟合与欠拟合
+
+| 情况 | 表现 |
+| --- | --- |
+| 欠拟合（Underfitting） | 模型难以捕捉数据中的主要规律，在训练集和验证集上的误差都较高，通常伴随高偏差。 |
+| 过拟合（Overfitting） | 模型拟合了训练集中的噪声或偶然规律，训练误差较低，但验证误差明显更高，通常伴随高方差。 |
+
+### 缓解过拟合的方法
+
+1. **增加训练数据**，让模型从更多有代表性的样本中学习规律。
+2. **选择合适的特征**，减少无关特征。删减特征时也可能丢失有用信息。
+3. **使用正则化**，通过惩罚过大的权重来降低模型对训练数据的敏感性。
+
+## 20. 正则化（Regularization）
+
+### $L_2$ 正则化
+
+在原有的训练成本上加上权重的平方和，鼓励模型使用较小的权重。沿用前文的记号，$m$ 是训练样本数，$n$ 是特征数。这里对每个权重 $w_j$ 使用相同的惩罚系数，截距 $b$ 不计入惩罚项。
+
+$$
+J_{\mathrm{reg}}(\mathbf{w}, b)
+= J(\mathbf{w}, b) + \frac{\lambda}{2m}\sum_{j=1}^{n} w_j^2
+$$
+
+正则化参数 $\lambda \geq 0$ 用来平衡数据拟合与权重大小。
+
+| $\lambda$ 的取值 | 对模型的影响 |
+| --- | --- |
+| $\lambda = 0$ | 只优化原有的训练成本。 |
+| $\lambda$ 较小 | 对大权重的惩罚较弱，模型仍可能过拟合。 |
+| $\lambda$ 过大 | 权重趋近于零，模型的输出接近常数，容易欠拟合。 |
+
+### 正则化线性回归
+
+在线性回归的平方误差成本上加上正则化项。
+
+$$
+J_{\mathrm{reg}}(\mathbf{w}, b)
+= \frac{1}{2m}\sum_{i=1}^{m}
+\left(\hat{y}^{(i)} - y^{(i)}\right)^2
++ \frac{\lambda}{2m}\sum_{j=1}^{n} w_j^2
+$$
+
+正则化项为每个权重的偏导数增加 $\frac{\lambda}{m}w_j$，截距的偏导数沿用第 10 章的公式。
+
+$$
+\begin{aligned}
+\frac{\partial J_{\mathrm{reg}}}{\partial w_j}
+&= \frac{1}{m}\sum_{i=1}^{m}
+\left(\hat{y}^{(i)} - y^{(i)}\right)x_j^{(i)} + \frac{\lambda}{m} w_j, \\
+\frac{\partial J_{\mathrm{reg}}}{\partial b}
+&= \frac{1}{m}\sum_{i=1}^{m}
+\left(\hat{y}^{(i)} - y^{(i)}\right).
+\end{aligned}
+$$
+
+令 $\alpha$ 为学习率。先用同一组旧参数计算梯度，再同步更新所有权重（$j = 1, \ldots, n$）和截距。将权重更新式中的 $w_j$ 提出来，可得到
+
+$$
+\begin{aligned}
+w_j &\gets w_j - \alpha\left[
+  \frac{1}{m}\sum_{i=1}^{m}
+  \left(\hat{y}^{(i)} - y^{(i)}\right)x_j^{(i)}
+  + \frac{\lambda}{m}w_j\right] \\
+&= \left(1 - \frac{\alpha\lambda}{m}\right)w_j
+  - \frac{\alpha}{m}\sum_{i=1}^{m}
+  \left(\hat{y}^{(i)} - y^{(i)}\right)x_j^{(i)}, \\
+b &\gets b - \frac{\alpha}{m}\sum_{i=1}^{m}
+  \left(\hat{y}^{(i)} - y^{(i)}\right).
+\end{aligned}
+$$
+
+当 $0 < \frac{\alpha\lambda}{m} < 1$ 时，正则化会把旧权重乘以一个介于 $0$ 和 $1$ 之间的因子，使这一项向零收缩。更新后权重的绝对值还取决于数据项的梯度。
+
+### 正则化逻辑回归
+
+在第 17 章的平均对数损失上加上同样的正则化项。这里 $\hat{p}^{(i)}$ 是第 $i$ 个样本属于类别 $1$ 的预测概率。
+
+$$
+J_{\mathrm{reg}}(\mathbf{w}, b)
+= -\frac{1}{m}\sum_{i=1}^{m}
+\left[y^{(i)}\ln\hat{p}^{(i)}
++ (1-y^{(i)})\ln(1-\hat{p}^{(i)})\right]
++ \frac{\lambda}{2m}\sum_{j=1}^{n}w_j^2
+$$
+
+在第 18 章的权重偏导数上加上 $\frac{\lambda}{m}w_j$，即可得到正则化后的梯度。截距的偏导数保持原式。同步更新公式为
+
+$$
+\begin{aligned}
+w_j &\gets \left(1 - \frac{\alpha\lambda}{m}\right)w_j
+  - \frac{\alpha}{m}\sum_{i=1}^{m}
+  \left(\hat{p}^{(i)} - y^{(i)}\right)x_j^{(i)}, \\
+b &\gets b - \frac{\alpha}{m}\sum_{i=1}^{m}
+  \left(\hat{p}^{(i)} - y^{(i)}\right).
+\end{aligned}
+$$
